@@ -529,7 +529,7 @@ class Panel extends LitElement {
       this.change();
     };
     return html`<div class="settings">
-      ${fields.map(([key, title, choices, hint]) => {
+      ${fields.map(([key, title, choices, hint, min = 0, step = 1]) => {
         const current = settings[key] ?? "";
         const def = global
           ? this.data!.defaults[key]
@@ -540,9 +540,9 @@ class Panel extends LitElement {
             typeof choices === "number"
               ? html`<input
                   type="number"
-                  min=${key === "color_temp_offset_mireds" ? 1 : 0}
+                  min=${min}
                   max=${choices}
-                  step=${key === "transition" ? 0.1 : 1}
+                  step=${step}
                   .value=${String(current)}
                   placeholder=${global ? String(def) : "Inherit"}
                   @change=${(e: Event) => set(key, value(e), true)}

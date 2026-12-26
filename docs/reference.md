@@ -26,6 +26,12 @@ An explicit assignment applies even if the profile's filters would not match. Em
 | `trust_attributes` | false | Skip matching reported attributes when a power-on is unnecessary. Color also requires a matching active mode. |
 | `brightness_mode` | `apply` | `ignore` omits brightness adjustments. |
 | `color_mode` | `apply` | `ignore` omits color, or `rgb` converts supported inputs to RGB before calling Core. White-only channel stays separate. Conversions can be approximate. |
+| `force_brightness_change` | false | Send a nearby nonzero level before each managed brightness or white-channel level. |
+| `brightness_offset` | 5 | 1–127 whole levels on the 1–255 brightness scale. |
+| `brightness_delay_ms` | 200 | 0–10000 ms after the intermediate level. |
+| `force_color_change` | false | Send a nearby hue before a managed color. Temperature and dedicated white channels are independent. |
+| `color_offset_degrees` | 10 | 1–180 degrees subtracted from the target hue, wrapping around the color wheel. Fractional offsets are supported. |
+| `color_delay_ms` | 200 | 0–10000 ms after the intermediate hue. |
 | `force_color_temp_change` | false | Send a nearby white before each requested temperature, even if the reported temperature matches. Requires `color_mode: apply`. |
 | `color_temp_offset_mireds` | 3 | 1–100 mireds between the intermediate and requested whites, subject to device limits. |
 | `color_temp_delay_ms` | 200 | 0–10000 ms after the intermediate white, before the requested temperature. |
@@ -33,6 +39,15 @@ An explicit assignment applies even if the profile's filters would not match. Em
 | `transition_mode` | `last` | Apply a fade on the final attribute call, `each` attribute call, or `disabled`. Power-only changes can fade. An initial wake-up remains bare. |
 
 Transitions are device requests. Delays start after a blocking HA call returns, which may be before a physical fade finishes. A long fade on each step can be interrupted by the next step. Some lights or native Home Assistant light profiles may change additional attributes implicitly. The engine controls the data sent to HA and cannot override downstream device behavior.
+
+### Force color and brightness changes
+
+These options are independent. Each forces the final command for its attribute even if `trust_attributes` is enabled and the reported value matches. They apply after capability checks and respect disabled or unmanaged attributes. Power-off and zero brightness never get an intermediate step.
+
+- **Brightness** resolves percentages and relative steps once. The intermediate value is the resolved target minus the offset. When that would reach zero or below, the planner adds the offset instead. For example, 255 goes through 250 and 5 goes through 10 with the default offset. Large offsets can briefly make a dim lamp much brighter.
+- **Color** rotates HS hue while keeping saturation fixed. RGB, named colors, RGBW and RGBWW use the RGB channels for the hue change and preserve any white channels. XY uses a temporary RGB conversion. The final color uses the original resolved values. If the color has no saturation or the offset rounds to the same color, the planner sends the target alone and records why. Temperature requests use the separate temperature option, even when RGB conversion is enabled.
+
+Each extra command omits transitions. In **Brightness first** or **Color first**, each intermediate command is followed by its own delay and target. The usual between-attribute delay separates the pairs. In **Combined** and **Single**, any intermediate brightness comes first, followed by any intermediate hue or temperature, each with its own wait. The final command keeps the combined attributes and any applicable transition. Extra passes repeat the same sequence. Check **Activity** for the actual commands and timing.
 
 ### Force color temperature change
 

@@ -103,6 +103,30 @@ data:
 response_variable: desk_plan
 ```
 
+## When a lamp stays white or misses a brightness change
+
+Under **Profiles**, match the affected lights. Enable **Force color change** to send a nearby hue, wait 200 ms, then apply the requested color. Enable **Force brightness change** separately to send a nearby nonzero brightness before the requested level. Both options start disabled. Use **Dry run** to check which commands each lamp will receive.
+
+This example uses the hue sequence that restored pink on a Govee H1741. The first hue is 330.236° and the final hue is 341.575°. Saturation stays fixed. It also demonstrates the optional brightness step, which sends 10 before 5 to avoid turning the lamp off.
+
+```yaml
+action: advanced_scenes.turn_on
+target:
+  entity_id: light.floor_lamp
+data:
+  brightness: 5
+  hs_color: [341.575, 80.709]
+  force_color_change: true
+  color_offset_degrees: 11.339
+  color_delay_ms: 200
+  force_brightness_change: true
+  brightness_offset: 5
+  brightness_delay_ms: 200
+  dry_run: true
+```
+
+Remove `dry_run` to send commands. The [execution reference](docs/reference.md#force-color-and-brightness-changes) covers supported color formats, delays and limits.
+
 ## When a lamp stays colored instead of turning white
 
 Some lights remember their last white temperature while displaying a color. Asking for that same temperature again can leave the lamp colored even when Home Assistant reports success.

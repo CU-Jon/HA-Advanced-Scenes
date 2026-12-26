@@ -26,6 +26,10 @@ The last 30 runs stay in memory until reload or restart. Rejected input, permiss
 
 ## Common symptoms
 
+**The lamp stays white after a color scene.** If the light reports the right color while still showing white, enable **Force color change** for just that light. Start with a 10° hue offset and a 200 ms gap. For a repeatable check, switch from pink to white and back to the same pink. Verify the physical color. A successful Matter response only confirms that the device acknowledged the command.
+
+**The lamp misses a brightness change.** Try **Force brightness change** separately. Start with a 5-level offset and 200 ms gap. Check the extra step in **Dry run**, especially for very dim scenes. If it adds a visible flash without improving reliability, disable it. Repeating the target and briefly changing the level are different tests.
+
 **The lamp stays orange when returning to white.** This can happen on Govee H1741 Matter lamps when the requested white matches the previous white setting. Try a profile matching model `H1741` and integration `matter`. Choose **Brightness first**, **Color → Apply** and **Force color temperature change → Yes**. Ensure the scene requests a temperature in kelvin. For 5076 K, check **Activity** for 5000 K followed by 5076 K. Start with a 200 ms gap and increase it if the second command is missed. Test white → orange → the same white several times and check physical output. If you see RGB data, check for a scene or target override.
 
 **Correct reported state, wrong physical output.** Leave **Trust reported values** off. Increase the delay after power in 100 ms increments, then change the interval between attributes. Try color first, disable fades, or test one extra pass. For a false power report, try **Always send power**. A repeated on command may itself reset some lights. Check whether another automation, bridge scene, effect or adaptive lighting controller is writing at the same time.

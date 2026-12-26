@@ -110,12 +110,19 @@ export const names: Record<string, string> = {
   color_name: "Named color",
   white: "White channel",
 };
-export const fields: [string, string, string[] | number, string?][] = [
+export const fields: [
+  string,
+  string,
+  string[] | number,
+  string?,
+  number?,
+  number?,
+][] = [
   [
     "sequence",
     "Command sequence",
     ["brightness_first", "color_first", "combined", "single"],
-    "Combined sends attributes together after power. Single sends everything in one call.",
+    "Combined sends attributes together after power. Single includes power in the first call. Forced changes add separate commands in both modes.",
   ],
   ["power_delay_ms", "After power (ms)", 10000],
   ["step_delay_ms", "Between attributes (ms)", 10000],
@@ -140,6 +147,45 @@ export const fields: [string, string, string[] | number, string?][] = [
   ["brightness_mode", "Brightness", ["apply", "ignore"]],
   ["color_mode", "Color", ["apply", "ignore", "rgb"]],
   [
+    "force_brightness_change",
+    "Force brightness change",
+    ["false", "true"],
+    "Send a nearby nonzero level first, even when the reported brightness matches.",
+  ],
+  [
+    "brightness_offset",
+    "Brightness offset (levels)",
+    127,
+    "Default 5 on the 1–255 scale. Steps down first when possible.",
+    1,
+  ],
+  [
+    "brightness_delay_ms",
+    "Brightness adjustment delay (ms)",
+    10000,
+    "Wait after the intermediate brightness. Start with 200 ms.",
+  ],
+  [
+    "force_color_change",
+    "Force color change",
+    ["false", "true"],
+    "For lights that stay white when switching to color. Send a nearby hue first, even when the reported color matches.",
+  ],
+  [
+    "color_offset_degrees",
+    "Hue offset (degrees)",
+    180,
+    "Default 10°. Subtract from the target hue and wrap around the color wheel.",
+    1,
+    0.001,
+  ],
+  [
+    "color_delay_ms",
+    "Color adjustment delay (ms)",
+    10000,
+    "Wait after the intermediate hue. Start with 200 ms.",
+  ],
+  [
     "force_color_temp_change",
     "Force color temperature change",
     ["false", "true"],
@@ -150,6 +196,7 @@ export const fields: [string, string, string[] | number, string?][] = [
     "Temperature offset (mireds)",
     100,
     "Default 3. The intermediate white stays within the light’s range.",
+    1,
   ],
   [
     "color_temp_delay_ms",
@@ -157,7 +204,7 @@ export const fields: [string, string, string[] | number, string?][] = [
     10000,
     "Wait between the two temperatures. Start with 200 ms.",
   ],
-  ["transition", "Transition (seconds)", 6553],
+  ["transition", "Transition (seconds)", 6553, undefined, 0, 0.1],
   ["transition_mode", "Apply transition", ["last", "each", "disabled"]],
 ];
 export const label = (s: unknown) =>

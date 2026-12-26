@@ -54,6 +54,24 @@ turn_on:
     color_mode:
       advanced: true
       selector: {"select":{"options":["apply","ignore","rgb"]}}
+    force_brightness_change:
+      advanced: true
+      selector: {"boolean":{}}
+    brightness_offset:
+      advanced: true
+      selector: {"number":{"min":1,"max":127,"step":1,"mode":"box"}}
+    brightness_delay_ms:
+      advanced: true
+      selector: {"number":{"min":0,"max":10000,"step":1,"mode":"box","unit_of_measurement":"ms"}}
+    force_color_change:
+      advanced: true
+      selector: {"boolean":{}}
+    color_offset_degrees:
+      advanced: true
+      selector: {"number":{"min":1,"max":180,"step":0.001,"mode":"box","unit_of_measurement":"°"}}
+    color_delay_ms:
+      advanced: true
+      selector: {"number":{"min":0,"max":10000,"step":1,"mode":"box","unit_of_measurement":"ms"}}
     force_color_temp_change:
       advanced: true
       selector: {"boolean":{}}
@@ -146,6 +164,24 @@ toggle:
     color_mode:
       advanced: true
       selector: {"select":{"options":["apply","ignore","rgb"]}}
+    force_brightness_change:
+      advanced: true
+      selector: {"boolean":{}}
+    brightness_offset:
+      advanced: true
+      selector: {"number":{"min":1,"max":127,"step":1,"mode":"box"}}
+    brightness_delay_ms:
+      advanced: true
+      selector: {"number":{"min":0,"max":10000,"step":1,"mode":"box","unit_of_measurement":"ms"}}
+    force_color_change:
+      advanced: true
+      selector: {"boolean":{}}
+    color_offset_degrees:
+      advanced: true
+      selector: {"number":{"min":1,"max":180,"step":0.001,"mode":"box","unit_of_measurement":"°"}}
+    color_delay_ms:
+      advanced: true
+      selector: {"number":{"min":0,"max":10000,"step":1,"mode":"box","unit_of_measurement":"ms"}}
     force_color_temp_change:
       advanced: true
       selector: {"boolean":{}}

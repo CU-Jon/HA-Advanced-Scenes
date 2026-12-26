@@ -188,6 +188,16 @@ test("profiles, defaults, native import and portable review", async ({
   await page.getByLabel("Manufacturer").fill("Example");
   await expect(page.getByText("1 matching lights")).toBeVisible();
   await page.getByLabel("After power (ms)").fill("410");
+  await page.getByLabel("Force brightness change").selectOption("true");
+  const level = page.getByLabel("Brightness offset (levels)");
+  await expect(level).toHaveAttribute("min", "1");
+  await level.fill("6");
+  await page.getByLabel("Brightness adjustment delay (ms)").fill("130");
+  await page.getByLabel("Force color change").selectOption("true");
+  const hue = page.getByLabel("Hue offset (degrees)");
+  await expect(hue).toHaveAttribute("step", "0.001");
+  await hue.fill("11.339");
+  await page.getByLabel("Color adjustment delay (ms)").fill("350");
   await page.getByLabel("Force color temperature change").selectOption("true");
   const offset = page.getByLabel("Temperature offset (mireds)");
   await expect(offset).toHaveAttribute("min", "1");
@@ -214,6 +224,12 @@ test("profiles, defaults, native import and portable review", async ({
     .at(-1).library;
   expect(lib.profiles[0].settings).toMatchObject({
     power_delay_ms: 410,
+    force_brightness_change: true,
+    brightness_offset: 6,
+    brightness_delay_ms: 130,
+    force_color_change: true,
+    color_offset_degrees: 11.339,
+    color_delay_ms: 350,
     force_color_temp_change: true,
     color_temp_offset_mireds: 4,
     color_temp_delay_ms: 275,

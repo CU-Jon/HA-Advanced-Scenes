@@ -104,6 +104,30 @@
           "name": "Color behavior",
           "description": "Apply, ignore or convert colors to RGB."
         },
+        "force_brightness_change": {
+          "name": "Force brightness change",
+          "description": "Send a nearby nonzero level before the requested brightness, even when the reported level matches."
+        },
+        "brightness_offset": {
+          "name": "Brightness offset",
+          "description": "Difference in brightness levels on the 1–255 scale. Default 5. Steps down first when possible."
+        },
+        "brightness_delay_ms": {
+          "name": "Brightness adjustment delay",
+          "description": "Wait after the intermediate brightness. Default 200 ms."
+        },
+        "force_color_change": {
+          "name": "Force color change",
+          "description": "Send a nearby hue before the requested color, even when the reported color matches. White temperature has a separate setting."
+        },
+        "color_offset_degrees": {
+          "name": "Hue offset",
+          "description": "Degrees to subtract from the target hue, wrapping at red. Default 10°."
+        },
+        "color_delay_ms": {
+          "name": "Color adjustment delay",
+          "description": "Wait after the intermediate hue. Default 200 ms."
+        },
         "force_color_temp_change": {
           "name": "Force color temperature change",
           "description": "Send a nearby white temperature before the target, even when the reported temperature matches. Requires color behavior set to apply."
@@ -247,6 +271,30 @@
         "color_mode": {
           "name": "Color behavior",
           "description": "Apply, ignore or convert colors to RGB."
+        },
+        "force_brightness_change": {
+          "name": "Force brightness change",
+          "description": "Send a nearby nonzero level before the requested brightness, even when the reported level matches."
+        },
+        "brightness_offset": {
+          "name": "Brightness offset",
+          "description": "Difference in brightness levels on the 1–255 scale. Default 5. Steps down first when possible."
+        },
+        "brightness_delay_ms": {
+          "name": "Brightness adjustment delay",
+          "description": "Wait after the intermediate brightness. Default 200 ms."
+        },
+        "force_color_change": {
+          "name": "Force color change",
+          "description": "Send a nearby hue before the requested color, even when the reported color matches. White temperature has a separate setting."
+        },
+        "color_offset_degrees": {
+          "name": "Hue offset",
+          "description": "Degrees to subtract from the target hue, wrapping at red. Default 10°."
+        },
+        "color_delay_ms": {
+          "name": "Color adjustment delay",
+          "description": "Wait after the intermediate hue. Default 200 ms."
         },
         "force_color_temp_change": {
           "name": "Force color temperature change",

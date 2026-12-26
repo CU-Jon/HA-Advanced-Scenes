@@ -159,6 +159,24 @@ async def main():
             assert commands[-2:] == [{"color_temp_kelvin": 5000}, {"color_temp_kelvin": 5076}], (
                 commands
             )
+            before = len(commands)
+            await hass.services.async_call(
+                "advanced_scenes",
+                "turn_on",
+                {
+                    "entity_id": "light.test",
+                    "brightness": 5,
+                    "rgb_color": [255, 0, 0],
+                    "force_brightness_change": True,
+                    "force_color_change": True,
+                    "color_offset_degrees": 60,
+                },
+                blocking=True,
+            )
+            assert len(commands) == before + 4, commands
+            assert commands[-4:-2] == [{"brightness": 10}, {"brightness": 5}], commands
+            assert list(commands[-2]["rgb_color"]) == [255, 0, 255], commands
+            assert list(commands[-1]["rgb_color"]) == [255, 0, 0], commands
             assert await hass.config_entries.async_reload(entry.entry_id)
             assert entry.runtime_data.has_panel
             assert hass.states.get("scene.test_desk")

@@ -1,5 +1,6 @@
 """Create deterministic command plans without performing any I/O."""
 
+import colorsys
 from dataclasses import dataclass
 from typing import Any
 
@@ -141,6 +142,72 @@ def paint_for(row, attrs, modes, settings, notes):
     return {key: value}
 
 
+def intermediate_color(key, value, offset):
+    """Rotate the hue only, retaining the input representation and white channels."""
+    if key == "hs_color":
+        hue, saturation = value
+        if not saturation:
+            return None
+        return [round((hue - offset) % 360, 3) % 360, saturation]
+
+    # XY needs an approximate conversion for the intermediate command only.
+    xy = key == "xy_color"
+    rgb = list(color.color_xy_to_RGB(*value)) if xy else list(value[:3])
+    hue, saturation, intensity = colorsys.rgb_to_hsv(*(v / 255 for v in rgb))
+    if not saturation:
+        return None
+    shifted = colorsys.hsv_to_rgb((hue - offset / 360) % 1, saturation, intensity)
+    channels = [round(v * 255) for v in shifted]
+    if channels == rgb:
+        return None
+    if xy:
+        candidate = list(color.color_RGB_to_xy(*channels))
+        return candidate if candidate != list(value) else None
+    return channels + list(value[3:])
+
+
+def adjustments_for(row, brightness, paint, attrs, settings, notes):
+    """Map each forced field to its preliminary value and subsequent wait.
+
+    Keep a key even when no distinct intermediate exists so the original
+    command still bypasses trust_attributes for that field.
+    """
+    adjustments = {}
+    if settings["force_brightness_change"] and settings["brightness_mode"] == "apply":
+        # HA's white channel carries its own level instead of a brightness field.
+        key = "white" if "white" in paint else "brightness"
+        level = paint.get("white", brightness.get("brightness"))
+        if level is not None:
+            offset = settings["brightness_offset"]
+            nearby = level - offset if level > offset else level + offset
+            adjustments[key] = (nearby, settings["brightness_delay_ms"])
+            notes.append(f"Force brightness change: {nearby} → {level}")
+
+    if not paint or "white" in paint:
+        return adjustments
+    key, target = next(iter(paint.items()))
+    if "color_temp_kelvin" in row:
+        if not settings["force_color_temp_change"]:
+            return adjustments
+        if key != "color_temp_kelvin":
+            notes.append("RGB conversion bypasses the native temperature change")
+            return adjustments
+        intermediate = intermediate_temperature(target, attrs, settings["color_temp_offset_mireds"])
+        adjustments[key] = (intermediate, settings["color_temp_delay_ms"])
+        if intermediate is None:
+            notes.append("No distinct temperature within the light's range. Sending target only.")
+        else:
+            notes.append(f"Force color temperature change: {intermediate} K → {target} K")
+    elif settings["force_color_change"]:
+        intermediate = intermediate_color(key, target, settings["color_offset_degrees"])
+        adjustments[key] = (intermediate, settings["color_delay_ms"])
+        if intermediate is None:
+            notes.append("No distinct hue at this saturation or precision. Sending target only.")
+        else:
+            notes.append(f"Force color change: {key} {intermediate} → {target}")
+    return adjustments
+
+
 def plan(row, state, settings, notes):
     """Calculate only the commands required for this particular leaf."""
     is_on = state.state == "on"
@@ -178,19 +245,7 @@ def plan(row, state, settings, notes):
 
     brightness = {"brightness": level} if level is not None else {}
     paint = paint_for(row, attrs, modes, settings, notes)
-    intermediate = None
-    force_temperature = settings["force_color_temp_change"] and "color_temp_kelvin" in paint
-    if force_temperature:
-        target = paint["color_temp_kelvin"]
-        intermediate = intermediate_temperature(target, attrs, settings["color_temp_offset_mireds"])
-        if intermediate is None:
-            notes.append("No distinct temperature within the light's range. Sending target only.")
-        else:
-            notes.append(f"Force color temperature change: {intermediate} K → {target} K")
-    elif (
-        settings["force_color_temp_change"] and "color_temp_kelvin" in row and "rgb_color" in paint
-    ):
-        notes.append("RGB conversion bypasses the native temperature change")
+    adjustments = adjustments_for(row, brightness, paint, attrs, settings, notes)
     effect = {}
     if "effect" in row:
         if row["effect"] in (attrs.get("effect_list") or []):
@@ -202,8 +257,7 @@ def plan(row, state, settings, notes):
         for part in (brightness, paint, effect):
             if part:
                 k, v = next(iter(part.items()))
-                if force_temperature and k == "color_temp_kelvin":
-                    # A matching report can coexist with the lamp still displaying RGB.
+                if k in adjustments:
                     continue
                 actual = attrs.get(k)
                 if isinstance(actual, tuple):
@@ -231,10 +285,11 @@ def plan(row, state, settings, notes):
         delay = 0
         if steps:
             delay = settings["step_delay_ms"] if i else settings["power_delay_ms"]
-        if intermediate is not None and "color_temp_kelvin" in data:
-            # Keep the original command intact, including combined attributes and fade.
-            steps.append(Step("turn_on", {"color_temp_kelvin": intermediate}, delay))
-            delay = settings["color_temp_delay_ms"]
+        # Preserve the original call, including combined attributes and fade.
+        for key, (intermediate, wait) in adjustments.items():
+            if key in data and intermediate is not None:
+                steps.append(Step("turn_on", {key: intermediate}, delay))
+                delay = wait
         if i == len(commands) - 1 or settings["transition_mode"] == "each":
             data = data | transition
         steps.append(Step("turn_on", data, delay))
