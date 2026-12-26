@@ -14,20 +14,32 @@ If a light is off and a scene requests 50% brightness and a warm white, the defa
 
 Each wait starts when the previous call completes. An already-on light skips the first call and wait. Missing attributes produce no extra calls or gaps. The integration reapplies requested brightness and color even when Home Assistant reports a match. This helps when a light reports success but looks wrong. **A completed action cannot prove physical output.** The 200 ms values are starting points for testing.
 
+Requires **Home Assistant Core 2026.10.4 or newer**. The built panel and icons are included. No additional app, resource entry, API key or Node installation is needed.
+
+<!-- ha-marketplace:exclude-start -->
+
 ## Install
 
-Requires **Home Assistant Core 2026.10.4 or newer**. The built panel and icons are included. No additional app, resource entry, API key or Node installation is needed.
+### Marketplace (Home Assistant 2026.11 and later)
+
+[![Install Advanced Scenes from the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=CU-Jon&repository=HA-Advanced-Scenes&category=integration)
+
+1. Use the button above to open **Advanced Scenes** in your Marketplace. Connect GitHub and confirm **Add** if prompted.
+2. Select **Install**. Follow any restart prompt, then confirm setup. You can also find it under **Settings → Devices & services → Add integration**.
+3. Open **Advanced Scenes** in the sidebar as an administrator.
+
+You can also open **Settings → Marketplace → Add from link**, enter `https://github.com/CU-Jon/HA-Advanced-Scenes`, and select **Add**. Choose **Integration** if asked for the type.
 
 ### Manual installation
 
-1. Back up Home Assistant. Extract the manual-install ZIP into your configuration directory. For a source checkout, copy just [`custom_components/advanced_scenes`](custom_components/advanced_scenes) into `/config/custom_components/`. Check that `/config/custom_components/advanced_scenes/manifest.json` exists.
+1. Back up Home Assistant. Extract the `advanced-scenes-*.zip` asset from a [release](https://github.com/CU-Jon/HA-Advanced-Scenes/releases) into your configuration directory. For a source checkout, copy just [`custom_components/advanced_scenes`](custom_components/advanced_scenes) into `/config/custom_components/`. Check that `/config/custom_components/advanced_scenes/manifest.json` exists.
 2. Restart Home Assistant.
 3. Open **Settings → Devices & services → Add integration**. Search for **Advanced Scenes** and confirm setup.
 4. Open **Advanced Scenes** from the sidebar as an administrator. Refresh your browser if the new item is missing.
 
-### HACS custom repository
+<!-- ha-marketplace:exclude-end -->
 
-Once this repository is published, open **HACS → ⋮ → Custom repositories**. Add `https://github.com/CU-Jon/HA-Advanced-Scenes` as an **Integration**, download Advanced Scenes, restart Core and follow steps 3–4 above. HACS installs the integration directory directly from GitHub. Default-store listing is separate.
+## Upgrades
 
 For upgrades, back up the library, update the integration files, restart Core and refresh open browser tabs. Use **Export all** before moving between installations. Keep an HA backup for identity-preserving restores.
 

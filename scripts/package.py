@@ -12,7 +12,7 @@ COMPONENT = ROOT / "custom_components" / "advanced_scenes"
 def package(tag=None):
     manifest = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))
     version = manifest["version"]
-    if tag and tag != f"v{version}":
+    if tag is not None and tag != version:
         raise ValueError("Tag must match manifest version")
     files = [*COMPONENT.glob("*.py")]
     for name in (

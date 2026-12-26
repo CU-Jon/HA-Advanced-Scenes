@@ -1,14 +1,20 @@
-name: Validate and package
+name: Validate and release Advanced Scenes
 
 on:
   pull_request:
   push:
+    branches: ["**"]
   workflow_dispatch:
   schedule:
     - cron: "17 5 * * 1"
 
 permissions:
   contents: read
+
+# Serialize the entire main pipeline so a faster build cannot overtake a release.
+concurrency:
+  group: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'advanced-scenes-main' || github.run_id }}
+  queue: max
 
 jobs:
   core:
@@ -58,7 +64,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: home-assistant/actions/hassfest@master
-  hacs:
+  marketplace:
+    name: Marketplace validation
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -67,14 +74,18 @@ jobs:
           category: integration
           ignore: "description topics issues"
   release:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [core, smoke, frontend, hassfest, hacs]
+    name: Publish Marketplace release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.deleted
+    needs: [core, smoke, frontend, hassfest, marketplace]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v5
-      - run: python scripts/package.py --tag "$GITHUB_REF_NAME"
-      - run: gh release create "$GITHUB_REF_NAME" dist/*.zip --verify-tag --generate-notes
+        with:
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+      - name: Version, package and publish the validated commit
+        run: python scripts/release.py
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

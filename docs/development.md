@@ -43,6 +43,15 @@ The smoke test creates a temporary HA configuration and starts Core on `127.0.0.
 
 ## Releases
 
-Keep `strings.json` and `translations/en.json` synchronized. Run `npm run format` and `ruff format custom_components scripts tests` before committing. Rebuild and include generated files. Bump the manifest version for every release. The version also keys the panel URL.
+Keep `strings.json` and `translations/en.json` synchronized. Run `npm run format` and `ruff format custom_components scripts tests` before committing. Rebuild and include generated files.
 
-The workflow runs on pushes, pull requests, manual requests and a weekly schedule. It checks Core behavior, the frontend, generated artifacts, hassfest and [HACS](https://www.hacs.xyz/docs/publish/integration/). Repository-level description, topics and issue settings are excluded from the HACS workflow check. Configure them on GitHub before public distribution. An existing `vX.Y.Z` tag matching the manifest triggers publication only after the checks pass. The ZIP includes the `custom_components/advanced_scenes/` prefix for extraction into the configuration directory. HACS uses the repository layout. No default-store submission is automated.
+Each push to `main`, including a merged pull request, publishes a [Marketplace release](https://contributors.home-assistant.io/marketplace/guides/releases/) after the Core, smoke, frontend, hassfest and Marketplace checks pass. Pull request checks, other branches, scheduled runs and manual checks cannot publish. Marketplace still uses the technical names `hacs.json` and `hacs/action`. The validator excludes repository description, topics and issue settings. Catalog submission is separate.
+
+- **First release** uses the manifest version, initially `1.0.0`. The GitHub release tag matches the manifest exactly.
+- **Patch releases** automatically increment the highest stable version already reserved by a tag or release. For example, a push after `1.0.0` publishes `1.0.1`. This applies to documentation-only pushes too.
+- **Minor and major releases** use a higher `X.Y.Z` you set in `custom_components/advanced_scenes/manifest.json`. The version also keys the panel URL.
+- **Release notes** come from `docs/releases/X.Y.Z.md` if present. Otherwise the action includes the push's commit subject and GitHub-generated notes.
+
+The release job uses the built-in `GITHUB_TOKEN` with write access to contents. Allow GitHub Actions to push version commits to `main` and create tags. Automatic bumps commit only the manifest. The [token prevents recursive push runs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow). Pull the bot commit before pushing more local changes. If a newer push has already advanced `main`, the earlier run tags its own tested snapshot and leaves the newer branch tip alone.
+
+Main runs queue in GitHub Actions. The release tag records its source commit. Re-run a failed release job to resume publication with the same version. The attached ZIP includes the `custom_components/advanced_scenes/` prefix for manual extraction. Marketplace installs the integration directory from the tagged repository.
