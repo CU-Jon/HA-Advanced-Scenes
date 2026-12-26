@@ -1,14 +1,22 @@
 {
   "domain": "advanced_scenes",
   "name": "Advanced Scenes",
-  "after_dependencies": ["frontend", "light"],
-  "codeowners": ["@CU-Jon"],
+  "after_dependencies": [
+    "frontend",
+    "light"
+  ],
+  "codeowners": [
+    "@CU-Jon"
+  ],
   "config_flow": true,
-  "dependencies": ["http", "websocket_api"],
+  "dependencies": [
+    "http",
+    "websocket_api"
+  ],
   "documentation": "https://github.com/CU-Jon/HA-Advanced-Scenes",
   "integration_type": "service",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/CU-Jon/HA-Advanced-Scenes/issues",
   "single_config_entry": true,
-  "version": "1.0.0"
+  "version": "1.0.1"
 }
