@@ -45,13 +45,15 @@ For upgrades, back up the library, update the integration files, restart Core an
 
 ## Make a scene
 
-1. Select **New scene**, name it, and choose **Add entities**. Search by friendly name or entity ID. Add lights, nested light groups, switches, fans, input booleans or humidifiers. Non-lights support power only.
+1. Select **New scene** and name it. Open **Icon** to browse or type part of a name such as `moon` or `floor lamp`. Clear the selection to use the default palette icon. Choose **Add entities** and search by friendly name or entity ID. Add lights, nested light groups, switches, fans, input booleans or humidifiers. Non-lights support power only.
 2. Click a target to edit it, or check several for bulk changes. New targets request **On** without managing other attributes. Choose **Leave unchanged** for power to apply attributes only while a device is already on. **Off** suppresses attribute commands.
 3. Enable brightness and select a color representation if needed. Leaving a field unmanaged omits it from the call. Choose **Capture all** or use the camera on the selection to replace requested states with current reports. This preserves profile assignments and execution overrides. For a group, capture reads its aggregate state. Select individual lights to preserve different member settings.
-4. Use **Dry run** to inspect the plan. **Live preview** applies the draft immediately after confirmation. It does not save or automatically restore device states.
+4. Use **Dry run** to inspect the plan. **Live preview** temporarily applies the draft after confirmation. Click **End preview and restore**, close the dialog or press Escape to return devices to their previous reported states. The draft stays open. Preview also ends on disconnect or after five minutes.
 5. **Save scene** and use **Activate**. Edit, duplicate, export or delete from the scene card. Use the actual entity ID displayed there, especially after importing a scene whose original still exists.
 
 Home Assistant owns activation timestamps, registry names and exposure. Add the scene to dashboards or expose it to a compatible assistant through normal HA settings. The editor requires an administrator. A user invoking a scene also needs access to its targets.
+
+Restoration depends on the states Home Assistant can read and the commands devices accept. Check **Activity** if a device was skipped, became unavailable or failed to change back. See [Live preview behavior](docs/reference.md#live-preview) for details.
 
 ```yaml
 action: scene.turn_on

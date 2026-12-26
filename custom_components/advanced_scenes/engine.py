@@ -87,6 +87,7 @@ class Engine:
         self._locks = WeakValueDictionary()
         self._slots = asyncio.Semaphore(16)
         self._tasks = set()
+        self.preview_owners = {}
         self.closed = False
 
     async def close(self):
@@ -96,10 +97,25 @@ class Engine:
             task.cancel()
         await asyncio.gather(*self._tasks, return_exceptions=True)
 
-    async def run(self, library, scene, context: Context, *, dry=False, overrides=None):
+    async def run(
+        self,
+        library,
+        scene,
+        context: Context,
+        *,
+        dry=False,
+        overrides=None,
+        preview=None,
+        restoring=False,
+    ):
         started = monotonic()
         report = {"name": scene["name"], "dry_run": dry, "started": datetime.now(UTC).isoformat()}
-        leaves = expand(self.hass, scene["targets"])
+        # Rollback must address exactly the original leaves, even if groups changed.
+        leaves = (
+            {row["entity_id"]: row for row in scene["targets"]}
+            if restoring
+            else expand(self.hass, scene["targets"])
+        )
         if context and context.user_id:
             user = await self.hass.auth.async_get_user(context.user_id)
             ids = set(leaves) | {r["entity_id"] for r in scene["targets"]}
@@ -109,12 +125,14 @@ class Engine:
                 for policy in (POLICY_CONTROL, POLICY_READ)
             ):
                 raise Unauthorized
-        if self.closed or len(self._tasks) + len(leaves) > 1500:
+        if self.closed or (not restoring and len(self._tasks) + len(leaves) > 1500):
             raise HomeAssistantError("Advanced Scenes is unloading or its command queue is full")
         tasks = []
         for eid, row in leaves.items():
             task = self.hass.async_create_task(
-                self._execute(library, scene, row, eid, context, dry, overrides or {}),
+                self._execute(
+                    library, scene, row, eid, context, dry, overrides or {}, preview, restoring
+                ),
                 f"Advanced Scenes {eid}",
             )
             tasks.append(task)
@@ -125,7 +143,7 @@ class Engine:
         self.history.appendleft(report)
         return report
 
-    async def _execute(self, library, scene, row, eid, context, dry, overrides):
+    async def _execute(self, library, scene, row, eid, context, dry, overrides, preview, restoring):
         start = monotonic()
         result = {
             "entity_id": eid,
@@ -143,6 +161,14 @@ class Engine:
                 if not state or state.state not in ("on", "off"):
                     result["status"] = "unavailable"
                     return
+                if restoring:
+                    if self.preview_owners.get(eid) is not preview or preview.superseded(state):
+                        result["notes"].append("A newer command took precedence over this preview")
+                        return
+                    if eid.startswith("light.") and (
+                        state.attributes.get("entity_id") or state.attributes.get("group_entities")
+                    ):
+                        raise ServiceValidationError("Original light is now a group")
                 settings, profiles = resolve_settings(
                     library, scene, row, metadata_for(self.hass, eid), overrides
                 )
@@ -151,13 +177,32 @@ class Engine:
                 if not steps:
                     result["notes"].append("No command required")
                     return
+                if not dry and not restoring:
+                    if preview is not None:
+                        if preview.ending.is_set():
+                            result["notes"].append("Preview ended before execution")
+                            return
+                        if eid in self.preview_owners:
+                            raise ServiceValidationError(
+                                "Another live preview is using this device"
+                            )
+                        # Snapshot only when ready to send, inside the same per-device lock.
+                        preview.remember(state, settings, steps)
+                        self.preview_owners[eid] = preview
+                    else:
+                        self.preview_owners.pop(eid, None)
                 for step in steps:
+                    if preview is not None and not restoring:
+                        if await preview.ended_after_delay(step.delay_ms):
+                            result["notes"].append("Preview ended during execution")
+                            result["status"] = "sent" if result["commands"] else "skipped"
+                            return
+                    elif not dry and step.delay_ms:
+                        await asyncio.sleep(step.delay_ms / 1000)
                     command = asdict(step)
                     result["commands"].append(command)
                     if dry:
                         continue
-                    if step.delay_ms:
-                        await asyncio.sleep(step.delay_ms / 1000)
                     if self.closed:
                         raise HomeAssistantError("Unloading")
                     command["at_ms"] = elapsed(start)

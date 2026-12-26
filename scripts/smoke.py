@@ -42,6 +42,10 @@ class TestLight(light.LightEntity):
             self._attr_color_mode = light.ColorMode.RGB
         self.async_write_ha_state()
 
+    async def async_turn_off(self, **kwargs):
+        self._attr_is_on = False
+        self.async_write_ha_state()
+
 
 async def check_api(hass, scene):
     """Use a disposable admin in this isolated instance only."""
@@ -71,6 +75,11 @@ async def check_api(hass, scene):
             run = await request(3, "run", scene=scene)
             assert run["dry_run"] and len(run["results"][0]["commands"]) == 3
             assert (await request(4, "activity"))[0] == run
+            preview = await request(5, "run", scene=scene, dry_run=False)
+            assert hass.states.is_state("light.test", "on")
+            restored = await request(6, "restore", preview_id=preview["preview_id"])
+            assert restored["results"][0]["status"] == "sent", restored
+            assert hass.states.is_state("light.test", "off")
 
 
 async def main():
@@ -121,7 +130,8 @@ async def main():
             await hass.data[light.DATA_COMPONENT].async_add_entities([device])
             commands = device.commands
             await check_api(hass, scene)
-            assert not commands
+            assert len(commands) == 3
+            commands.clear()
             await hass.services.async_call(
                 "scene", "turn_on", {"entity_id": "scene.test_desk"}, blocking=True
             )

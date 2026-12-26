@@ -11,6 +11,7 @@ from homeassistant.util import color
 from .const import COLORS, DOMAINS, LEVELS
 
 ID = vol.All(str, vol.Match(r"^[a-f0-9]{32}\Z"))
+ICON = vol.All(str, vol.Match(r"^[a-zA-Z0-9_-]{1,40}:[a-zA-Z0-9_.-]{1,120}\Z"))
 NAME = vol.All(str, str.strip, vol.Length(min=1, max=120))
 OPTION = vol.Optional
 REQUIRED = vol.Required
@@ -128,7 +129,7 @@ SCENE = vol.Schema(
     {
         REQUIRED("id"): ID,
         REQUIRED("name"): NAME,
-        OPTION("icon"): vol.All(str, vol.Match(r"^mdi:[a-z0-9-]{1,80}\Z")),
+        OPTION("icon"): ICON,
         REQUIRED("targets"): vol.All([validate_row], vol.Length(min=1, max=500), scene_rows),
         **OVERRIDES,
     }

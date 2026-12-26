@@ -70,6 +70,8 @@ export interface Result {
   }[];
 }
 export interface Run {
+  preview_id?: string;
+  timeout?: number;
   name: string;
   started: string;
   dry_run: boolean;

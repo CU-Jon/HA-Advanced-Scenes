@@ -35,9 +35,11 @@ async def test_config_flow(hass):
 async def test_platform(hass, entry):
     lib = empty_library()
     lib["scenes"] = [scene()]
+    lib["scenes"][0]["icon"] = "custom:reading-lamp"
     await entry.runtime_data.save(lib)
     await hass.async_block_till_done()
     assert hass.states.get("scene.evening")
+    assert hass.states.get("scene.evening").attributes["icon"] == "custom:reading-lamp"
     hass.states.async_set("light.desk", "off")
     calls = async_mock_service(hass, "light", "turn_on")
     await hass.services.async_call(

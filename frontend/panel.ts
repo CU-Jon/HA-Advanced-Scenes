@@ -2,6 +2,7 @@ import { LitElement, html, nothing } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { styleMap } from "lit/directives/style-map.js";
 import { styles } from "./styles";
+import "./icon-picker";
 import {
   type Scene,
   type Profile,
@@ -62,6 +63,17 @@ class Panel extends LitElement {
   private pending?: Library;
   private runs: Run[] = [];
   private report?: Run;
+  private previewTimer?: number;
+  private previewPath?: string;
+  private onNavigation = () => {
+    if (this.previewPath && location.pathname !== this.previewPath)
+      this.onExit();
+  };
+  private leaving = false;
+  private onExit = () => {
+    this.leaving = true;
+    if (this.report?.preview_id) this.close();
+  };
   private busy = false;
   private error = "";
   private info = "";
@@ -78,10 +90,18 @@ class Panel extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     window.addEventListener("beforeunload", this.unload);
+    window.addEventListener("pagehide", this.onExit);
+    window.addEventListener("location-changed", this.onNavigation);
+    window.addEventListener("popstate", this.onNavigation);
+    this.leaving = false;
   }
   disconnectedCallback() {
     super.disconnectedCallback();
     window.removeEventListener("beforeunload", this.unload);
+    window.removeEventListener("pagehide", this.onExit);
+    window.removeEventListener("location-changed", this.onNavigation);
+    window.removeEventListener("popstate", this.onNavigation);
+    this.onExit();
   }
   set hass(h: Hass) {
     const old = this.ha;
@@ -157,7 +177,30 @@ class Panel extends LitElement {
   private close() {
     this.modal = undefined;
     this.error = "";
+    if (this.report?.preview_id) {
+      void this.task(() => this.restore());
+    }
     this.requestUpdate();
+  }
+  private async restore() {
+    const preview_id = this.report!.preview_id;
+    this.report = undefined;
+    this.previewPath = undefined;
+    window.clearTimeout(this.previewTimer);
+    this.info = "Restoring previous states…";
+    this.requestUpdate();
+    const result = await this.ws<Run & { error?: string }>("restore", {
+      preview_id,
+    });
+    if (result.error) throw Error(result.error);
+    const failed = failures(result);
+    const skipped = result.results.filter((d) => d.status === "skipped").length;
+    const sent = result.results.length - failed - skipped;
+    this.info = result.results.length
+      ? `Preview ended. Restore commands sent to ${sent} ${sent === 1 ? "device" : "devices"}.${skipped ? " Skipped " + skipped + " with newer changes." : ""}`
+      : "Preview ended. No devices needed restoration.";
+    if (failed)
+      this.error = `Preview ended. Could not restore ${failed} ${failed === 1 ? "device" : "devices"}. Check Activity for details.`;
   }
   private confirm(text: string, action: () => void) {
     this.confirmText = text;
@@ -290,7 +333,16 @@ class Panel extends LitElement {
   }
   private run(scene: Scene, dry_run: boolean) {
     this.task(async () => {
+      this.leaving = false;
+      this.previewPath = dry_run ? undefined : location.pathname;
       this.report = await this.ws<Run>("run", { scene, dry_run });
+      if (this.report.preview_id) {
+        if (this.leaving || !this.isConnected) return this.restore();
+        this.previewTimer = window.setTimeout(
+          () => this.close(),
+          ((this.report.timeout ?? 300) - 1) * 1000,
+        );
+      }
       this.show("report");
     });
   }
@@ -639,16 +691,15 @@ class Panel extends LitElement {
               this.change();
             }}
         /></label>
-        <label
-          >Icon<input
-            placeholder="mdi:palette-outline"
-            .value=${s.icon || ""}
-            @input=${(e: Event) => {
-              if (value(e)) s.icon = value(e);
-              else delete s.icon;
-              this.change();
-            }}
-        /></label>
+        <advanced-scenes-icon-picker
+          .hass=${this.ha}
+          .value=${s.icon || ""}
+          @value-changed=${(e: CustomEvent<{ value: string }>) => {
+            if (e.detail.value) s.icon = e.detail.value;
+            else delete s.icon;
+            this.change();
+          }}
+        ></advanced-scenes-icon-picker>
         ${this.assignment(s)}
         <details>
           <summary>Scene execution settings</summary>
@@ -751,7 +802,7 @@ class Panel extends LitElement {
           }
         </section>
       </div>
-      ${this.footer("Save scene", !valid, html`${this.btn("Dry run", () => this.run(s, true), "file-search-outline", "", !valid)}${this.btn("Live preview", () => this.confirm("Apply this draft to real devices now? Changes will remain until you change the devices again.", () => this.run(s, false)), "play", "soft", !valid)}`)}`;
+      ${this.footer("Save scene", !valid, html`${this.btn("Dry run", () => this.run(s, true), "file-search-outline", "", !valid)}${this.btn("Live preview", () => this.confirm("Apply this draft to real devices? Closing the preview will restore their previous reported states. The preview ends automatically after five minutes.", () => this.run(s, false)), "play", "soft", !valid)}`)}`;
   }
   private controls(targets: Target[]) {
     const s = this.scene!;
@@ -1016,7 +1067,13 @@ class Panel extends LitElement {
       confirm: "Confirm",
       report: this.report?.dry_run ? "Dry run" : "Live preview",
     }[this.modal!];
-    return html`<dialog aria-label=${title} @cancel=${() => this.close()}>
+    return html`<dialog
+      aria-label=${title}
+      @cancel=${(event: Event) => {
+        event.preventDefault();
+        this.close();
+      }}
+    >
       <div class="line">
         <h2 class="grow">${title}</h2>
         ${this.tool("Close", "close", () => this.close())}
@@ -1037,7 +1094,17 @@ class Panel extends LitElement {
                 )}
               </div>`
           : this.modal === "report"
-            ? this.runDetails(this.report!)
+            ? html`${
+                this.report?.preview_id
+                  ? html`<div class="actions">
+                      ${this.btn("End preview and restore", () => this.close(), "restore", "primary")}
+                      <small
+                        >Close or press Escape to restore previous states.
+                        Preview ends automatically after five minutes.</small
+                      >
+                    </div>`
+                  : nothing
+              }${this.runDetails(this.report!)}`
             : this.modal === "merge"
               ? this.merge()
               : this.modal === "import"

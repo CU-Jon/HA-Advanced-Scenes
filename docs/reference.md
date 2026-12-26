@@ -68,6 +68,16 @@ data:
   transition: 2
 ```
 
+## Live preview
+
+Live preview temporarily applies an unsaved draft. Each individual target is captured immediately before its first command, after group expansion and any queued work. A light group with different colors or power states therefore restores each member separately. Unavailable targets and targets needing no commands are left alone. A device whose snapshot fails validation is excluded from the preview.
+
+Close the dialog, press Escape or choose **End preview and restore**. Leaving the panel, losing the WebSocket connection, reloading the integration or reaching the five-minute timeout also triggers restoration. The server keeps snapshots in memory and releases them after the restore attempt. A Core crash or restart can lose them. **Activate** and normal scene or action calls remain in effect.
+
+Restoration replays the original power and, for lights that were on, reported brightness, active color representation and supported effect when available. It keeps the device's command timing and temperature workaround, disables fades and requests the captured values even when reports match. A light that was off returns to off. Its internal brightness or color memory may have changed. Hidden settings and effects without an explicit stop command cannot always be recovered.
+
+Only one live preview can own a device at a time. A newer Advanced Scenes command takes precedence. Restoration also skips devices when Home Assistant identifies a later user or automation change. Changes without a recognizable context, including some physical controls, may be overwritten. **Activity** shows the restore attempt separately. A successful call cannot verify physical output.
+
 ## Concurrency and limits
 
 Only light groups exposing `entity_id` or `group_entities` member lists can be expanded. Opaque bridge groups remain single targets. For overlaps, the shortest membership path wins and equal-depth ties go to the last listed target. The winning definition replaces the entire row, so unmanaged attributes stay unmanaged. Duplicate direct rows, cycles and excessive expansion are rejected before sending any commands.

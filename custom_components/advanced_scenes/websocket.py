@@ -8,7 +8,8 @@ from homeassistant.exceptions import HomeAssistantError
 from .capture import copy_states, import_native, native_scenes
 from .const import DEFAULTS, DOMAIN, DOMAINS
 from .engine import metadata_for
-from .model import SCENE, merge_library, target_id, validate_links
+from .model import ID, SCENE, merge_library, target_id, validate_links
+from .preview import Preview
 from .runtime import get_runtime
 
 
@@ -28,11 +29,12 @@ def snapshot(runtime):
     {
         "type": f"{DOMAIN}/editor",
         vol.Required("op"): vol.In(
-            ("load", "save", "capture", "native", "import", "run", "activity")
+            ("load", "save", "capture", "native", "import", "run", "restore", "activity")
         ),
         vol.Optional("library"): dict,
         vol.Optional("scene"): dict,
         vol.Optional("dry_run", default=True): bool,
+        vol.Optional("preview_id"): ID,
         vol.Optional("entity_id"): str,
         vol.Optional("targets"): vol.All([target_id], vol.Length(min=1, max=500)),
     }
@@ -60,9 +62,18 @@ async def editor(hass, connection, msg):
                 scene = validate_links(
                     SCENE(msg["scene"]), {p["id"] for p in runtime.library["profiles"]}
                 )
-                result = await runtime.engine.run(
-                    runtime.library, scene, connection.context(msg), dry=msg["dry_run"]
-                )
+                context = connection.context(msg)
+                if msg["dry_run"]:
+                    result = await runtime.engine.run(runtime.library, scene, context, dry=True)
+                else:
+                    result = await Preview(runtime, connection, context, scene).start()
+            case "restore":
+                preview = runtime.previews.get(connection)
+                if not preview or preview.id != msg["preview_id"]:
+                    raise HomeAssistantError(
+                        "Preview already ended or disconnected. Check Activity for restoration details."
+                    )
+                result = await preview.restore()
     except (vol.Invalid, KeyError, HomeAssistantError) as err:
         connection.send_error(msg["id"], "invalid_request", str(err))
         return

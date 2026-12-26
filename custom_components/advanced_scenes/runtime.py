@@ -21,6 +21,8 @@ class Runtime:
         self.hass = hass
         self.store = Store(hass, 1, DOMAIN, atomic_writes=True, private=True)
         self.engine = Engine(hass)
+        self.previews = {}
+        self.unloading = False
         self.library = empty_library()
         self.lock = asyncio.Lock()
         self.entities: dict[str, AdvancedScene] = {}
@@ -60,6 +62,7 @@ def get_runtime(hass: HomeAssistant) -> Runtime:
         entries
         and (runtime := getattr(entries[0], "runtime_data", None))
         and not runtime.engine.closed
+        and not runtime.unloading
     ):
         return runtime
     raise ServiceValidationError("Set up Advanced Scenes first")

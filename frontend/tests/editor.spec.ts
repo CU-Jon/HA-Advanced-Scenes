@@ -84,8 +84,10 @@ test.beforeEach(async ({ page }) => {
           };
         if (msg.op === "import") return msg.library;
         if (msg.op === "activity") return [];
+        if (msg.op === "restore") return { results: [{ status: "sent" }] };
         if (msg.op === "run")
           return {
+            ...(!msg.dry_run && { preview_id: "a".repeat(32), timeout: 300 }),
             dry_run: msg.dry_run,
             results: [
               {
@@ -138,12 +140,23 @@ test("bulk edit, preview, save, activate, duplicate and delete", async ({
     page.getByText("No commands sent.", { exact: false }),
   ).toBeVisible();
   await button(page, "Close").click();
+  expect(
+    (await events(page)).filter((e: any) => e.op === "restore"),
+  ).toHaveLength(0);
   await button(page, "Live preview").click();
   await button(page, "Continue").click();
   await expect(
     page.getByText("Commands were sent", { exact: false }),
   ).toBeVisible();
   await button(page, "Close").click();
+  await expect(page.getByText(/Restore commands sent/)).toBeVisible();
+  expect((await events(page)).filter((e: any) => e.op === "restore")).toEqual([
+    {
+      type: "advanced_scenes/editor",
+      op: "restore",
+      preview_id: "a".repeat(32),
+    },
+  ]);
   await button(page, "Save scene").click();
   await expect(page.getByText("Twilight", { exact: true })).toBeVisible();
   const targets = (await events(page)).find((m: any) => m.op === "save").library
@@ -218,4 +231,107 @@ test("profiles, defaults, native import and portable review", async ({
   });
   await expect(button(page, "Import copies")).toBeVisible();
   await fits(page);
+});
+
+async function draft(page: Page) {
+  await button(page, "Import").click();
+  await page.getByRole("button", { name: /Source/ }).click();
+}
+
+test("search, browse, clear and save the icon", async ({ page }) => {
+  await page.evaluate(() => {
+    (window as any).customIcons = {
+      local: { getIconList: async () => [{ name: "rooftop-lamp" }] },
+      unavailable: {
+        getIconList: async () => {
+          throw Error("not loaded");
+        },
+      },
+    };
+  });
+  await draft(page);
+  const combo = page.getByRole("combobox", { name: "Icon", exact: true });
+  await combo.click();
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await expect(
+    page.getByRole("listbox").getByRole("option").first(),
+  ).toHaveAttribute("aria-setsize", /^7\d{3}$/);
+  await fits(page);
+  await combo.fill("rooftop lamp");
+  await expect(
+    page.getByRole("option", { name: "local:rooftop-lamp" }),
+  ).toBeVisible();
+  await combo.fill("zzz-no-such-icon");
+  await expect(page.getByText("No matching icons")).toBeVisible();
+  await combo.fill("LightBulb");
+  await expect(
+    page.getByRole("listbox").getByRole("option").first(),
+  ).toHaveText("mdi:lightbulb");
+  await page
+    .getByRole("option", { name: "mdi:lightbulb", exact: true })
+    .click();
+  await expect(combo).toHaveValue("mdi:lightbulb");
+  await combo.click();
+  await combo.fill("weather");
+  await combo.press("Escape");
+  await expect(combo).toHaveValue("mdi:lightbulb");
+  await button(page, "Clear icon").click();
+  await expect(combo).toHaveValue("");
+  await button(page, "Browse icons").click();
+  await combo.fill("moon");
+  await combo.press("ArrowDown");
+  const active = await page
+    .locator("[role=option][aria-selected=true]")
+    .innerText();
+  await combo.press("Enter");
+  await expect(combo).toHaveValue(active);
+  await button(page, "Save scene").click();
+  expect(
+    (await events(page)).find((e: any) => e.op === "save").library.scenes[0]
+      .icon,
+  ).toBe(active);
+});
+
+test("native picker selection and clearing", async ({ page }) => {
+  await page.evaluate(() =>
+    customElements.define("ha-icon-picker", class extends HTMLElement {}),
+  );
+  await draft(page);
+  const picker = page.locator("ha-icon-picker");
+  const select = (value: string) =>
+    picker.evaluate(
+      (el, value) =>
+        el.dispatchEvent(
+          new CustomEvent("value-changed", {
+            bubbles: true,
+            composed: true,
+            detail: { value },
+          }),
+        ),
+      value,
+    );
+  await select("custom:night-light");
+  await expect(picker).toHaveJSProperty("value", "custom:night-light");
+  await select("");
+  await expect(picker).toHaveJSProperty("value", "");
+});
+
+test("Escape, explicit restore and leaving the panel each end a preview once", async ({
+  page,
+}) => {
+  await draft(page);
+  for (const mode of ["escape", "restore", "leave"]) {
+    await button(page, "Live preview").click();
+    await button(page, "Continue").click();
+    const end = button(page, "End preview and restore");
+    await expect(end).toBeVisible();
+    if (mode === "leave")
+      await page.locator("advanced-scenes-panel").evaluate((el) => el.remove());
+    else if (mode === "escape") await page.keyboard.press("Escape");
+    else await end.click();
+    await expect(end).toHaveCount(0);
+  }
+  expect(
+    (await events(page)).filter((e: any) => e.op === "restore"),
+  ).toHaveLength(3);
 });

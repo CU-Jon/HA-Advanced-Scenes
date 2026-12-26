@@ -1,5 +1,6 @@
 """Advanced Scenes integration lifecycle."""
 
+import asyncio
 import logging
 from pathlib import Path
 
@@ -65,6 +66,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: Entry):
     async with runtime.lock:
         if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
             return False
+        runtime.unloading = True
+        await asyncio.gather(*(p.restore() for p in runtime.previews.values()))
         await runtime.engine.close()
         if runtime.has_panel:
             frontend.async_remove_panel(hass, PANEL)

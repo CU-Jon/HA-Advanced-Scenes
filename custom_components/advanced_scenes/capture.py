@@ -7,7 +7,7 @@ from homeassistant.components.homeassistant import scene as native
 from homeassistant.exceptions import ServiceValidationError
 
 from .const import COLORS, DOMAINS
-from .model import validate_row
+from .model import ICON, validate_row
 
 MODE_KEYS = {
     "color_temp": "color_temp_kelvin",
@@ -78,6 +78,9 @@ def import_native(hass, eid):
         raise ServiceValidationError("Native scene no longer available")
     result = copy_states(config.states)
     result.update(id=uuid4().hex, name=config.name)
-    if config.icon and config.icon.startswith("mdi:"):
-        result["icon"] = config.icon
+    if config.icon:
+        try:
+            result["icon"] = ICON(config.icon)
+        except vol.Invalid:
+            result["warnings"].append("Unsupported icon format. Select a new icon.")
     return result

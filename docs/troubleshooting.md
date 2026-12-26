@@ -4,7 +4,7 @@
 
 1. Create a scene targeting one individual light. Use **On**, 40% brightness and a supported color or temperature. Disable any extra passes for the baseline.
 2. With the light off, run **Dry run**. Expand its row. Expect a bare power command, a 200 ms wait, brightness, another 200 ms wait and color. Dry runs do not sleep or contact the light.
-3. Try **Live preview** when it is safe to change the devices. Watch the lamp and compare with the command data under **Activity**. Live preview applies the draft and leaves the devices in the resulting state.
+3. Try **Live preview** when it is safe to change the devices. Watch the lamp, then close the preview to restore the prior reported state. Compare the preview and **Restore preview** entries in **Activity**. Use **Activate** to leave a saved scene in effect.
 4. Save, then activate from a dashboard or Developer Tools with `scene.turn_on`. Run again while the light is already on. Check for both attribute calls even when reports look correct.
 5. Repeat from off, then from on, using both color and white temperature where supported. Change only one setting per trial. Record device model, integration, firmware, starting state, desired result, command times and what you saw.
 6. Add a second light, a nested light group and an explicit member override. Verify one timeline per leaf and that the explicit member wins. Exercise a direct adjustment during activation.

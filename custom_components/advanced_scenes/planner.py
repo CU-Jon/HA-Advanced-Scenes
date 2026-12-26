@@ -151,7 +151,9 @@ def plan(row, state, settings, notes):
         notes.append("Preserving power while off")
         return []
     if not row["entity_id"].startswith("light."):
-        return [] if power in ("keep", state.state) else [Step("turn_" + power, {})]
+        if power == "keep" or (power == state.state and not settings["force_power"]):
+            return []
+        return [Step("turn_" + power, {})]
     attrs = state.attributes
     modes = set(attrs.get("supported_color_modes") or []) - {"unknown"}
     transition = {}
