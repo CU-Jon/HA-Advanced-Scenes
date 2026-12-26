@@ -1,0 +1,194 @@
+"""Create deterministic command plans without performing any I/O."""
+
+from dataclasses import dataclass
+from typing import Any
+
+from homeassistant.components.light import LightEntityFeature
+from homeassistant.util import color
+
+from .const import COLORS, DEFAULTS, LEVELS
+
+RGB_MODES = {"xy", "hs", "rgb", "rgbw", "rgbww"}
+
+
+@dataclass(frozen=True)
+class Step:
+    """One blocking action, delayed relative to completion of its predecessor."""
+
+    service: str
+    data: dict[str, Any]
+    delay_ms: int = 0
+
+
+def resolve_settings(library, scene, row, metadata, overrides):
+    """Broad matches first. More specific or later rules win per setting."""
+    profiles = library["profiles"]
+    settings = DEFAULTS | library["settings"]
+    applied = []
+
+    def apply(profile):
+        settings.update(profile["settings"])
+        applied.append(profile["name"])
+
+    def priority(p):
+        match = p["match"]
+        return ("entity_id" in match, "device_id" in match, len(match))
+
+    for profile in sorted(profiles, key=priority):
+        match = profile["match"]
+        if match and all(
+            (metadata.get(k) or "").casefold() == v.casefold() for k, v in match.items()
+        ):
+            apply(profile)
+    for layer in (scene, row):
+        if "profile" in layer:
+            apply(next(p for p in profiles if p["id"] == layer["profile"]))
+        settings.update(layer.get("settings", {}))
+    return settings | overrides, applied
+
+
+def level_for(row, attrs, is_on):
+    """Resolve steps at execution time, once, even when repeating commands."""
+    for key in LEVELS:
+        if key not in row:
+            continue
+        value = row[key]
+        if key.endswith("_pct"):
+            value = round(value * 255 / 100)
+        if "step" in key:
+            current = attrs.get("brightness") if is_on else 0
+            if current is None:
+                raise ValueError("Cannot step brightness without a current level")
+            value += current
+        return max(0, min(255, value))
+    return None
+
+
+def paint_for(row, attrs, modes, settings, notes):
+    """Filter unsupported modes and clamp temperature to physical limits."""
+    key = next((k for k in COLORS if k in row), None)
+    if key is None:
+        return {}
+    if settings["color_mode"] == "ignore":
+        notes.append("Color disabled by settings")
+        return {}
+    value = row[key]
+    if key == "color_name":
+        key, value = "rgb_color", list(color.color_name_to_rgb(value))
+    if settings["color_mode"] == "rgb":
+        convert = {
+            "hs_color": color.color_hs_to_RGB,
+            "xy_color": color.color_xy_to_RGB,
+            "rgbw_color": color.color_rgbw_to_rgb,
+        }
+        if key in convert:
+            key, value = "rgb_color", list(convert[key](*value))
+        elif key == "color_temp_kelvin":
+            key, value = "rgb_color", [round(c) for c in color.color_temperature_to_rgb(value)]
+        elif key == "rgbww_color":
+            key, value = (
+                "rgb_color",
+                list(
+                    color.color_rgbww_to_rgb(
+                        *value,
+                        attrs.get("min_color_temp_kelvin") or 2000,
+                        attrs.get("max_color_temp_kelvin") or 6500,
+                    )
+                ),
+            )
+    allowed = {
+        "white": {"white"},
+        "color_temp_kelvin": {"color_temp", "rgbww"},
+        "rgbw_color": {"rgbw"},
+        "rgbww_color": {"rgbww"},
+    }.get(key, RGB_MODES)
+    if modes and not modes & allowed:
+        notes.append(f"{key} unsupported")
+        return {}
+    if key == "color_temp_kelvin":
+        original = value
+        value = max(
+            attrs.get("min_color_temp_kelvin") or 1000,
+            min(value, attrs.get("max_color_temp_kelvin") or 40000),
+        )
+        if value != original:
+            notes.append(f"Temperature limited to {value} K")
+    return {key: value}
+
+
+def plan(row, state, settings, notes):
+    """Calculate only the commands required for this particular leaf."""
+    is_on = state.state == "on"
+    power = row["power"]
+    if power == "toggle":
+        power = "off" if is_on else "on"
+    if power == "keep" and not is_on:
+        notes.append("Preserving power while off")
+        return []
+    if not row["entity_id"].startswith("light."):
+        return [] if power in ("keep", state.state) else [Step("turn_" + power, {})]
+    attrs = state.attributes
+    modes = set(attrs.get("supported_color_modes") or []) - {"unknown"}
+    transition = {}
+    if settings["transition"] and settings["transition_mode"] != "disabled":
+        if attrs.get("supported_features", 0) & LightEntityFeature.TRANSITION:
+            transition = {"transition": settings["transition"]}
+        else:
+            notes.append("Transitions unsupported")
+    level = None
+    if power != "off" and row.keys() & set(LEVELS):
+        if row.get("brightness") == 0 or row.get("brightness_pct") == 0:
+            level = 0
+        elif settings["brightness_mode"] == "ignore" or modes == {"onoff"}:
+            notes.append("Brightness disabled or unsupported")
+        else:
+            level = level_for(row, attrs, is_on)
+    if power == "off" or level == 0:
+        if power == "keep":
+            notes.append("Zero level would change power")
+            return []
+        return [Step("turn_off", transition)] if is_on or settings["force_power"] else []
+
+    brightness = {"brightness": level} if level is not None else {}
+    paint = paint_for(row, attrs, modes, settings, notes)
+    effect = {}
+    if "effect" in row:
+        if row["effect"] in (attrs.get("effect_list") or []):
+            effect = {"effect": row["effect"]}
+        else:
+            notes.append("Effect unsupported")
+    need_power = power == "on" and (not is_on or settings["force_power"])
+    if settings["trust_attributes"] and not need_power:
+        for part in (brightness, paint, effect):
+            if part:
+                k, v = next(iter(part.items()))
+                actual = attrs.get(k)
+                if isinstance(actual, tuple):
+                    actual = list(actual)
+                if k in COLORS and attrs.get("color_mode") != (
+                    "color_temp" if k == "color_temp_kelvin" else k.removesuffix("_color")
+                ):
+                    continue
+                if actual == v:
+                    notes.append(f"Trusted reported {k}")
+                    part.clear()
+    sequence = settings["sequence"]
+    parts = [paint, brightness] if sequence == "color_first" else [brightness, paint]
+    if sequence in ("combined", "single"):
+        parts = [brightness | paint | effect]
+    else:
+        parts.append(effect)
+    commands = [part for part in parts if part] * (settings["repeats"] + 1)
+    if not commands:
+        return [Step("turn_on", transition)] if need_power else []
+    steps = []
+    if need_power and sequence != "single":
+        steps.append(Step("turn_on", {}))
+    for i, data in enumerate(commands):
+        delay = 0
+        if steps:
+            delay = settings["step_delay_ms"] if i else settings["power_delay_ms"]
+        if i == len(commands) - 1 or settings["transition_mode"] == "each":
+            data = data | transition
+        steps.append(Step("turn_on", data, delay))
+    return steps

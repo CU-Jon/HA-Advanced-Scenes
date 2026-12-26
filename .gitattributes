@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+*.zip binary
+custom_components/advanced_scenes/frontend/panel.js linguist-generated=true

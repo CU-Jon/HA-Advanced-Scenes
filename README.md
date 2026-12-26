@@ -1,0 +1,105 @@
+# Advanced Scenes
+
+![Advanced Scenes icon](custom_components/advanced_scenes/brand/icon.png)
+
+Advanced Scenes is a local Home Assistant custom integration for lights that need time between commands. It creates real `scene` entities, adds an administrator editor to the sidebar, and provides direct light actions for scripts and automations. The integration runs inside Core. Your browser can be closed during execution.
+
+If a light is off and a scene requests 50% brightness and a warm white, the default plan is:
+
+| Earliest time | Call | Data for that light |
+| --- | --- | --- |
+| 0 ms | `light.turn_on` | Power only |
+| 200 ms | `light.turn_on` | `brightness: 128` |
+| 400 ms | `light.turn_on` | `color_temp_kelvin: 2700` |
+
+Each wait starts when the previous call completes. An already-on light skips the first call and wait. Missing attributes produce no extra calls or gaps. The integration reapplies requested brightness and color even when Home Assistant reports a match. This helps when a light reports success but looks wrong. **A completed action cannot prove physical output.** The 200 ms values are starting points for testing.
+
+## Install
+
+Requires **Home Assistant Core 2026.10.4 or newer**. The built panel and icons are included. No additional app, resource entry, API key or Node installation is needed.
+
+### Manual installation
+
+1. Back up Home Assistant. Extract the manual-install ZIP into your configuration directory. For a source checkout, copy just [`custom_components/advanced_scenes`](custom_components/advanced_scenes) into `/config/custom_components/`. Check that `/config/custom_components/advanced_scenes/manifest.json` exists.
+2. Restart Home Assistant.
+3. Open **Settings → Devices & services → Add integration**. Search for **Advanced Scenes** and confirm setup.
+4. Open **Advanced Scenes** from the sidebar as an administrator. Refresh your browser if the new item is missing.
+
+### HACS custom repository
+
+Once this repository is published, open **HACS → ⋮ → Custom repositories**. Add `https://github.com/CU-Jon/HA-Advanced-Scenes` as an **Integration**, download Advanced Scenes, restart Core and follow steps 3–4 above. HACS installs the integration directory directly from GitHub. Default-store listing is separate.
+
+For upgrades, back up the library, update the integration files, restart Core and refresh open browser tabs. Use **Export all** before moving between installations. Keep an HA backup for identity-preserving restores.
+
+## Make a scene
+
+1. Select **New scene**, name it, and choose **Add entities**. Search by friendly name or entity ID. Add lights, nested light groups, switches, fans, input booleans or humidifiers. Non-lights support power only.
+2. Click a target to edit it, or check several for bulk changes. New targets request **On** without managing other attributes. Choose **Leave unchanged** for power to apply attributes only while a device is already on. **Off** suppresses attribute commands.
+3. Enable brightness and select a color representation if needed. Leaving a field unmanaged omits it from the call. Choose **Capture all** or use the camera on the selection to replace requested states with current reports. This preserves profile assignments and execution overrides. For a group, capture reads its aggregate state. Select individual lights to preserve different member settings.
+4. Use **Dry run** to inspect the plan. **Live preview** applies the draft immediately after confirmation. It does not save or automatically restore device states.
+5. **Save scene** and use **Activate**. Edit, duplicate, export or delete from the scene card. Use the actual entity ID displayed there, especially after importing a scene whose original still exists.
+
+Home Assistant owns activation timestamps, registry names and exposure. Add the scene to dashboards or expose it to a compatible assistant through normal HA settings. The editor requires an administrator. A user invoking a scene also needs access to its targets.
+
+```yaml
+action: scene.turn_on
+target:
+  entity_id: scene.evening_reading
+data:
+  transition: 1.5
+```
+
+## Control lights directly
+
+Find **Advanced Scenes** in the automation or script action picker. Choose **Turn on lights**, **Turn off lights** or **Toggle lights**. Expand advanced fields for sequencing and pacing. These actions share the same profile rules, group expansion, queue and activity history as saved scenes.
+
+```yaml
+action: advanced_scenes.turn_on
+target:
+  entity_id:
+    - light.bedside_left
+    - light.bedside_right
+data:
+  brightness_pct: 40
+  color_temp_kelvin: 2700
+  power_delay_ms: 300
+  step_delay_ms: 250
+  sequence: brightness_first
+```
+
+Adjust each light by ten percentage points. Steps are converted to absolute values once per target so extra passes never compound the step.
+
+```yaml
+action: advanced_scenes.turn_on
+target:
+  area_id: living_room
+data:
+  brightness_step_pct: -10
+```
+
+Inspect a toggle without changing anything. In a script or automation, the optional response variable holds the same report shown under **Activity**.
+
+```yaml
+action: advanced_scenes.toggle
+target:
+  entity_id: light.desk
+data:
+  rgb_color: [245, 151, 74]
+  dry_run: true
+response_variable: desk_plan
+```
+
+## Migrate and back up
+
+- **Import → Copy a native scene** reads the stored values of a loaded Home Assistant scene into an unsaved draft. Review warnings, dry-run and save. Unsupported targets are skipped. Only the attributes this integration manages are copied. Test the new entity and update your automations before removing the original. Vendor scenes with opaque device-side definitions cannot be copied.
+- **Export** saves one scene with the library's defaults and profiles. **Export all** includes every scene. Files may contain private names, entity IDs, device IDs and profile rules. Share carefully.
+- **Import → Advanced Scenes JSON** validates a versioned export and shows additions before saving. Imported scenes get fresh identities. Existing definitions and local defaults stay intact. Imported automatic profiles can affect existing lights. Check match rules and replace missing targets in the editor with the swap button. See [the reference](docs/reference.md) for precedence and import behavior.
+- Data lives in Core's storage directory under `advanced_scenes`. Removing the integration entry retains the library so it can be recovered on reinstallation. Removing the entry can remove registry customizations. Delete scenes and profiles in the editor first if you want them gone. Avoid editing storage directly.
+
+## Further reading
+
+- [Action fields, profiles, transitions, concurrency and data format](docs/reference.md)
+- [Troubleshooting and a physical-device test checklist](docs/troubleshooting.md)
+- [Architecture, development, tests and release process](docs/development.md)
+
+Distributed under the [MIT license](LICENSE). The bundled Lit code includes its own BSD license notice.

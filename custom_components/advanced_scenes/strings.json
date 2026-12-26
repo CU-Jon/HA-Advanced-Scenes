@@ -1,0 +1,254 @@
+{
+  "title": "Advanced Scenes",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Advanced Scenes",
+        "description": "Create a local scene library and add the Advanced Scenes editor to your sidebar. Existing Home Assistant scenes stay unchanged."
+      }
+    },
+    "abort": {
+      "already_configured": "Advanced Scenes is already configured."
+    }
+  },
+  "services": {
+    "turn_on": {
+      "name": "Turn on lights",
+      "description": "Turn on lights using Advanced Scenes compatibility settings.",
+      "fields": {
+        "brightness": {
+          "name": "Brightness",
+          "description": "Absolute level. Zero turns the light off."
+        },
+        "brightness_pct": {
+          "name": "Brightness percentage",
+          "description": "Choose one brightness field."
+        },
+        "brightness_step": {
+          "name": "Brightness step",
+          "description": "Add or subtract from the current brightness."
+        },
+        "brightness_step_pct": {
+          "name": "Brightness step percentage",
+          "description": "Adjust by percentage points of the full range."
+        },
+        "rgb_color": {
+          "name": "RGB color",
+          "description": "Choose one color representation."
+        },
+        "hs_color": {
+          "name": "Hue and saturation",
+          "description": "A pair of values [degrees, percent]."
+        },
+        "xy_color": {
+          "name": "XY color",
+          "description": "A pair [x, y] from 0 to 1."
+        },
+        "rgbw_color": {
+          "name": "RGBW color",
+          "description": "Four channels [red, green, blue, white] from 0 to 255."
+        },
+        "rgbww_color": {
+          "name": "RGBWW color",
+          "description": "Five channels [red, green, blue, cold white, warm white] from 0 to 255."
+        },
+        "color_temp_kelvin": {
+          "name": "Color temperature",
+          "description": "Clamped to the device range."
+        },
+        "white": {
+          "name": "White mode",
+          "description": "White channel brightness. Use without another brightness field."
+        },
+        "color_name": {
+          "name": "Color name",
+          "description": "A Home Assistant color name, such as coral."
+        },
+        "effect": {
+          "name": "Effect",
+          "description": "Use an effect advertised by the device."
+        },
+        "transition": {
+          "name": "Transition",
+          "description": "Requested fade time, on supported devices."
+        },
+        "profile": {
+          "name": "Compatibility profile",
+          "description": "Paste the profile ID from Advanced Scenes."
+        },
+        "sequence": {
+          "name": "Command sequence",
+          "description": "Combined sends attributes together after power. Single includes power."
+        },
+        "power_delay_ms": {
+          "name": "Power delay",
+          "description": "Wait after a separate power-on command."
+        },
+        "step_delay_ms": {
+          "name": "Step delay",
+          "description": "Wait between attribute commands."
+        },
+        "force_power": {
+          "name": "Force power",
+          "description": "Send power even if the reported state matches."
+        },
+        "trust_attributes": {
+          "name": "Trust reported attributes",
+          "description": "Skip matching brightness, color and effect values."
+        },
+        "brightness_mode": {
+          "name": "Brightness behavior",
+          "description": "Apply or ignore requested brightness."
+        },
+        "color_mode": {
+          "name": "Color behavior",
+          "description": "Apply, ignore or convert colors to RGB."
+        },
+        "transition_mode": {
+          "name": "Transition behavior",
+          "description": "Fade the last attribute, each attribute or neither."
+        },
+        "repeats": {
+          "name": "Attribute repeats",
+          "description": "Additional passes after the first."
+        },
+        "dry_run": {
+          "name": "Dry run",
+          "description": "Inspect the plan in Activity without sending any commands."
+        }
+      }
+    },
+    "turn_off": {
+      "name": "Turn off lights",
+      "description": "Turn off lights using Advanced Scenes compatibility settings.",
+      "fields": {
+        "transition": {
+          "name": "Transition",
+          "description": "Requested fade time, on supported devices."
+        },
+        "profile": {
+          "name": "Compatibility profile",
+          "description": "Paste the profile ID from Advanced Scenes."
+        },
+        "force_power": {
+          "name": "Force power",
+          "description": "Send power even if the reported state matches."
+        },
+        "transition_mode": {
+          "name": "Transition behavior",
+          "description": "Fade the last attribute, each attribute or neither."
+        },
+        "dry_run": {
+          "name": "Dry run",
+          "description": "Inspect the plan in Activity without sending any commands."
+        }
+      }
+    },
+    "toggle": {
+      "name": "Toggle lights",
+      "description": "Toggle lights using Advanced Scenes compatibility settings.",
+      "fields": {
+        "brightness": {
+          "name": "Brightness",
+          "description": "Absolute level. Zero turns the light off."
+        },
+        "brightness_pct": {
+          "name": "Brightness percentage",
+          "description": "Choose one brightness field."
+        },
+        "brightness_step": {
+          "name": "Brightness step",
+          "description": "Add or subtract from the current brightness."
+        },
+        "brightness_step_pct": {
+          "name": "Brightness step percentage",
+          "description": "Adjust by percentage points of the full range."
+        },
+        "rgb_color": {
+          "name": "RGB color",
+          "description": "Choose one color representation."
+        },
+        "hs_color": {
+          "name": "Hue and saturation",
+          "description": "A pair of values [degrees, percent]."
+        },
+        "xy_color": {
+          "name": "XY color",
+          "description": "A pair [x, y] from 0 to 1."
+        },
+        "rgbw_color": {
+          "name": "RGBW color",
+          "description": "Four channels [red, green, blue, white] from 0 to 255."
+        },
+        "rgbww_color": {
+          "name": "RGBWW color",
+          "description": "Five channels [red, green, blue, cold white, warm white] from 0 to 255."
+        },
+        "color_temp_kelvin": {
+          "name": "Color temperature",
+          "description": "Clamped to the device range."
+        },
+        "white": {
+          "name": "White mode",
+          "description": "White channel brightness. Use without another brightness field."
+        },
+        "color_name": {
+          "name": "Color name",
+          "description": "A Home Assistant color name, such as coral."
+        },
+        "effect": {
+          "name": "Effect",
+          "description": "Use an effect advertised by the device."
+        },
+        "transition": {
+          "name": "Transition",
+          "description": "Requested fade time, on supported devices."
+        },
+        "profile": {
+          "name": "Compatibility profile",
+          "description": "Paste the profile ID from Advanced Scenes."
+        },
+        "sequence": {
+          "name": "Command sequence",
+          "description": "Combined sends attributes together after power. Single includes power."
+        },
+        "power_delay_ms": {
+          "name": "Power delay",
+          "description": "Wait after a separate power-on command."
+        },
+        "step_delay_ms": {
+          "name": "Step delay",
+          "description": "Wait between attribute commands."
+        },
+        "force_power": {
+          "name": "Force power",
+          "description": "Send power even if the reported state matches."
+        },
+        "trust_attributes": {
+          "name": "Trust reported attributes",
+          "description": "Skip matching brightness, color and effect values."
+        },
+        "brightness_mode": {
+          "name": "Brightness behavior",
+          "description": "Apply or ignore requested brightness."
+        },
+        "color_mode": {
+          "name": "Color behavior",
+          "description": "Apply, ignore or convert colors to RGB."
+        },
+        "transition_mode": {
+          "name": "Transition behavior",
+          "description": "Fade the last attribute, each attribute or neither."
+        },
+        "repeats": {
+          "name": "Attribute repeats",
+          "description": "Additional passes after the first."
+        },
+        "dry_run": {
+          "name": "Dry run",
+          "description": "Inspect the plan in Activity without sending any commands."
+        }
+      }
+    }
+  }
+}
