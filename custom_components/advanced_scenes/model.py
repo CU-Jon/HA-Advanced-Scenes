@@ -71,6 +71,9 @@ SETTINGS = {
     OPTION("transition_mode"): vol.In(("last", "each", "disabled")),
     OPTION("brightness_mode"): vol.In(("apply", "ignore")),
     OPTION("color_mode"): vol.In(("apply", "ignore", "rgb")),
+    OPTION("force_color_temp_change"): bool,
+    OPTION("color_temp_offset_mireds"): number(1, 100),
+    OPTION("color_temp_delay_ms"): number(0, 10000),
 }
 BYTE = number(0, 255)
 UNIT = number(0, 1, False)

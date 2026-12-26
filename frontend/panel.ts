@@ -488,7 +488,7 @@ class Panel extends LitElement {
             typeof choices === "number"
               ? html`<input
                   type="number"
-                  min="0"
+                  min=${key === "color_temp_offset_mireds" ? 1 : 0}
                   max=${choices}
                   step=${key === "transition" ? 0.1 : 1}
                   .value=${String(current)}

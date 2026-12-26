@@ -104,6 +104,18 @@
           "name": "Color behavior",
           "description": "Apply, ignore or convert colors to RGB."
         },
+        "force_color_temp_change": {
+          "name": "Force color temperature change",
+          "description": "Send a nearby white temperature before the target, even when the reported temperature matches. Requires color behavior set to apply."
+        },
+        "color_temp_offset_mireds": {
+          "name": "Temperature offset",
+          "description": "Distance from the target in mireds when forcing a change. Default 3. Adjusted to fit each light's range."
+        },
+        "color_temp_delay_ms": {
+          "name": "Temperature adjustment delay",
+          "description": "Wait between the intermediate white and the requested temperature. Default 200 ms."
+        },
         "transition_mode": {
           "name": "Transition behavior",
           "description": "Fade the last attribute, each attribute or neither."
@@ -235,6 +247,18 @@
         "color_mode": {
           "name": "Color behavior",
           "description": "Apply, ignore or convert colors to RGB."
+        },
+        "force_color_temp_change": {
+          "name": "Force color temperature change",
+          "description": "Send a nearby white temperature before the target, even when the reported temperature matches. Requires color behavior set to apply."
+        },
+        "color_temp_offset_mireds": {
+          "name": "Temperature offset",
+          "description": "Distance from the target in mireds when forcing a change. Default 3. Adjusted to fit each light's range."
+        },
+        "color_temp_delay_ms": {
+          "name": "Temperature adjustment delay",
+          "description": "Wait between the intermediate white and the requested temperature. Default 200 ms."
         },
         "transition_mode": {
           "name": "Transition behavior",

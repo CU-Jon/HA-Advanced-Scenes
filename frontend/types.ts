@@ -137,6 +137,24 @@ export const fields: [string, string, string[] | number, string?][] = [
   ],
   ["brightness_mode", "Brightness", ["apply", "ignore"]],
   ["color_mode", "Color", ["apply", "ignore", "rgb"]],
+  [
+    "force_color_temp_change",
+    "Force color temperature change",
+    ["false", "true"],
+    "For lights that stay in color mode when switching to white. Set Color to Apply. Sends a nearby white first, even if the reported temperature matches.",
+  ],
+  [
+    "color_temp_offset_mireds",
+    "Temperature offset (mireds)",
+    100,
+    "Default 3. The intermediate white stays within the light’s range.",
+  ],
+  [
+    "color_temp_delay_ms",
+    "Temperature adjustment delay (ms)",
+    10000,
+    "Wait between the two temperatures. Start with 200 ms.",
+  ],
   ["transition", "Transition (seconds)", 6553],
   ["transition_mode", "Apply transition", ["last", "each", "disabled"]],
 ];

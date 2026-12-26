@@ -64,6 +64,33 @@ def level_for(row, attrs, is_on):
     return None
 
 
+def temperature_limits(attrs):
+    """Use the same bounds for the intermediate and requested values."""
+    return attrs.get("min_color_temp_kelvin") or 1000, attrs.get("max_color_temp_kelvin") or 40000
+
+
+def intermediate_temperature(target: int, attrs, offset: int) -> int | None:
+    """Find a distinct wire value, preferring a warmer white, within this light's range."""
+    minimum, maximum = temperature_limits(attrs)
+    to_mired = color.color_temperature_kelvin_to_mired
+    final = to_mired(target)
+    warmer = to_mired(minimum) - final
+    cooler = final - to_mired(maximum)
+    if warmer >= offset:
+        intermediate = final + offset
+    elif cooler >= offset:
+        intermediate = final - offset
+    elif warmer > 0 or cooler > 0:
+        # A narrow range may still support a smaller change in one direction.
+        intermediate = final + warmer if warmer >= cooler else final - cooler
+    else:
+        return None
+    kelvin = color.color_temperature_mired_to_kelvin(intermediate)
+    # A boundary may cut through a single mired's range of Kelvin values.
+    kelvin = max(minimum, min(kelvin, maximum))
+    return kelvin if to_mired(kelvin) != final else None
+
+
 def paint_for(row, attrs, modes, settings, notes):
     """Filter unsupported modes and clamp temperature to physical limits."""
     key = next((k for k in COLORS if k in row), None)
@@ -107,10 +134,8 @@ def paint_for(row, attrs, modes, settings, notes):
         return {}
     if key == "color_temp_kelvin":
         original = value
-        value = max(
-            attrs.get("min_color_temp_kelvin") or 1000,
-            min(value, attrs.get("max_color_temp_kelvin") or 40000),
-        )
+        minimum, maximum = temperature_limits(attrs)
+        value = max(minimum, min(value, maximum))
         if value != original:
             notes.append(f"Temperature limited to {value} K")
     return {key: value}
@@ -151,6 +176,19 @@ def plan(row, state, settings, notes):
 
     brightness = {"brightness": level} if level is not None else {}
     paint = paint_for(row, attrs, modes, settings, notes)
+    intermediate = None
+    force_temperature = settings["force_color_temp_change"] and "color_temp_kelvin" in paint
+    if force_temperature:
+        target = paint["color_temp_kelvin"]
+        intermediate = intermediate_temperature(target, attrs, settings["color_temp_offset_mireds"])
+        if intermediate is None:
+            notes.append("No distinct temperature within the light's range. Sending target only.")
+        else:
+            notes.append(f"Force color temperature change: {intermediate} K → {target} K")
+    elif (
+        settings["force_color_temp_change"] and "color_temp_kelvin" in row and "rgb_color" in paint
+    ):
+        notes.append("RGB conversion bypasses the native temperature change")
     effect = {}
     if "effect" in row:
         if row["effect"] in (attrs.get("effect_list") or []):
@@ -162,6 +200,9 @@ def plan(row, state, settings, notes):
         for part in (brightness, paint, effect):
             if part:
                 k, v = next(iter(part.items()))
+                if force_temperature and k == "color_temp_kelvin":
+                    # A matching report can coexist with the lamp still displaying RGB.
+                    continue
                 actual = attrs.get(k)
                 if isinstance(actual, tuple):
                     actual = list(actual)
@@ -188,6 +229,10 @@ def plan(row, state, settings, notes):
         delay = 0
         if steps:
             delay = settings["step_delay_ms"] if i else settings["power_delay_ms"]
+        if intermediate is not None and "color_temp_kelvin" in data:
+            # Keep the original command intact, including combined attributes and fade.
+            steps.append(Step("turn_on", {"color_temp_kelvin": intermediate}, delay))
+            delay = settings["color_temp_delay_ms"]
         if i == len(commands) - 1 or settings["transition_mode"] == "each":
             data = data | transition
         steps.append(Step("turn_on", data, delay))

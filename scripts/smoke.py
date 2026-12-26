@@ -19,8 +19,11 @@ class TestLight(light.LightEntity):
     _attr_should_poll = False
     _attr_is_on = False
     _attr_name = "Test"
-    _attr_supported_color_modes = {light.ColorMode.RGB}
+    _attr_supported_color_modes = {light.ColorMode.RGB, light.ColorMode.COLOR_TEMP}
     _attr_color_mode = light.ColorMode.RGB
+    _attr_min_color_temp_kelvin = 2202
+    _attr_max_color_temp_kelvin = 6493
+    _attr_color_temp_kelvin = 5076
     _attr_rgb_color = (255, 255, 255)
     _attr_brightness = 200
 
@@ -32,6 +35,11 @@ class TestLight(light.LightEntity):
         self._attr_is_on = True
         self._attr_brightness = kwargs.get("brightness", self._attr_brightness)
         self._attr_rgb_color = kwargs.get("rgb_color", self._attr_rgb_color)
+        if "color_temp_kelvin" in kwargs:
+            self._attr_color_mode = light.ColorMode.COLOR_TEMP
+            self._attr_color_temp_kelvin = kwargs["color_temp_kelvin"]
+        elif "rgb_color" in kwargs:
+            self._attr_color_mode = light.ColorMode.RGB
         self.async_write_ha_state()
 
 
@@ -128,6 +136,19 @@ async def main():
                 blocking=True,
             )
             assert commands[-1] == {"brightness": 87}, commands
+            await hass.services.async_call(
+                "advanced_scenes",
+                "turn_on",
+                {
+                    "entity_id": "light.test",
+                    "color_temp_kelvin": 5076,
+                    "force_color_temp_change": True,
+                },
+                blocking=True,
+            )
+            assert commands[-2:] == [{"color_temp_kelvin": 5000}, {"color_temp_kelvin": 5076}], (
+                commands
+            )
             assert await hass.config_entries.async_reload(entry.entry_id)
             assert entry.runtime_data.has_panel
             assert hass.states.get("scene.test_desk")

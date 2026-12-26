@@ -13,6 +13,9 @@ DEFAULTS = {
     "transition_mode": "last",
     "brightness_mode": "apply",
     "color_mode": "apply",
+    "force_color_temp_change": False,
+    "color_temp_offset_mireds": 3,
+    "color_temp_delay_ms": 200,
 }
 DOMAINS = ("light", "switch", "fan", "input_boolean", "humidifier")
 COLORS = (

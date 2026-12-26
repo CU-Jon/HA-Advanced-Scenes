@@ -101,6 +101,26 @@ data:
 response_variable: desk_plan
 ```
 
+## When a lamp stays colored instead of turning white
+
+Some lights remember their last white temperature while displaying a color. Asking for that same temperature again can leave the lamp colored even when Home Assistant reports success.
+
+Under **Profiles**, match the affected lights, set **Color** to **Apply** and enable **Force color temperature change**. Save the profile and try **Dry run** on a scene that requests a temperature. For a target of 5076 K, a typical light receives 5000 K first, then 5076 K after 200 ms. This keeps the lamp in its native white mode for the final command, which can give brighter whites than RGB conversion.
+
+The option is off by default. You can also use it for a single action.
+
+```yaml
+action: advanced_scenes.turn_on
+target:
+  entity_id: light.desk
+data:
+  color_temp_kelvin: 5076
+  color_mode: apply
+  force_color_temp_change: true
+  color_temp_offset_mireds: 3
+  color_temp_delay_ms: 200
+```
+
 ## Migrate and back up
 
 - **Import → Copy a native scene** reads the stored values of a loaded Home Assistant scene into an unsaved draft. Review warnings, dry-run and save. Unsupported targets are skipped. Only the attributes this integration manages are copied. Test the new entity and update your automations before removing the original. Vendor scenes with opaque device-side definitions cannot be copied.

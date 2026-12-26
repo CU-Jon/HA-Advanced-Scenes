@@ -26,6 +26,8 @@ The last 30 runs stay in memory until reload or restart. Rejected input, permiss
 
 ## Common symptoms
 
+**The lamp stays orange when returning to white.** This can happen on Govee H1741 Matter lamps when the requested white matches the previous white setting. Try a profile matching model `H1741` and integration `matter`. Choose **Brightness first**, **Color → Apply** and **Force color temperature change → Yes**. Ensure the scene requests a temperature in kelvin. For 5076 K, check **Activity** for 5000 K followed by 5076 K. Start with a 200 ms gap and increase it if the second command is missed. Test white → orange → the same white several times and check physical output. If you see RGB data, check for a scene or target override.
+
 **Correct reported state, wrong physical output.** Leave **Trust reported values** off. Increase the delay after power in 100 ms increments, then change the interval between attributes. Try color first, disable fades, or test one extra pass. For a false power report, try **Always send power**. A repeated on command may itself reset some lights. Check whether another automation, bridge scene, effect or adaptive lighting controller is writing at the same time.
 
 **Brightness changes when setting color.** Inspect the advertised color modes. Try RGB conversion, native white temperature or a different sequence. Some devices calculate brightness from color channels. Try **Combined** if separate attributes overwrite each other. Check HA's default light profiles too. A bare HA service call may still pick up a configured default.

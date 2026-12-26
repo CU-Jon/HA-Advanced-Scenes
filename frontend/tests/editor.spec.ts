@@ -175,6 +175,12 @@ test("profiles, defaults, native import and portable review", async ({
   await page.getByLabel("Manufacturer").fill("Example");
   await expect(page.getByText("1 matching lights")).toBeVisible();
   await page.getByLabel("After power (ms)").fill("410");
+  await page.getByLabel("Force color temperature change").selectOption("true");
+  const offset = page.getByLabel("Temperature offset (mireds)");
+  await expect(offset).toHaveAttribute("min", "1");
+  await offset.fill("4");
+  await page.getByLabel("Temperature adjustment delay (ms)").fill("275");
+  await fits(page);
   await button(page, "Save profile").click();
   await button(page, "Defaults").click();
   await page.getByLabel("Command sequence").selectOption("combined");
@@ -193,7 +199,12 @@ test("profiles, defaults, native import and portable review", async ({
   const lib = (await events(page))
     .filter((m: any) => m.op === "save")
     .at(-1).library;
-  expect(lib.profiles[0].settings.power_delay_ms).toBe(410);
+  expect(lib.profiles[0].settings).toMatchObject({
+    power_delay_ms: 410,
+    force_color_temp_change: true,
+    color_temp_offset_mireds: 4,
+    color_temp_delay_ms: 275,
+  });
   expect(lib.settings.sequence).toBe("combined");
   expect(lib.scenes[0].targets).toEqual([
     { entity_id: "light.two", power: "off" },

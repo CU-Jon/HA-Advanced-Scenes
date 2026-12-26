@@ -54,6 +54,15 @@ turn_on:
     color_mode:
       advanced: true
       selector: {"select":{"options":["apply","ignore","rgb"]}}
+    force_color_temp_change:
+      advanced: true
+      selector: {"boolean":{}}
+    color_temp_offset_mireds:
+      advanced: true
+      selector: {"number":{"min":1,"max":100,"step":1,"mode":"box","unit_of_measurement":"mireds"}}
+    color_temp_delay_ms:
+      advanced: true
+      selector: {"number":{"min":0,"max":10000,"step":1,"mode":"box","unit_of_measurement":"ms"}}
     transition_mode:
       advanced: true
       selector: {"select":{"options":["last","each","disabled"]}}
@@ -137,6 +146,15 @@ toggle:
     color_mode:
       advanced: true
       selector: {"select":{"options":["apply","ignore","rgb"]}}
+    force_color_temp_change:
+      advanced: true
+      selector: {"boolean":{}}
+    color_temp_offset_mireds:
+      advanced: true
+      selector: {"number":{"min":1,"max":100,"step":1,"mode":"box","unit_of_measurement":"mireds"}}
+    color_temp_delay_ms:
+      advanced: true
+      selector: {"number":{"min":0,"max":10000,"step":1,"mode":"box","unit_of_measurement":"ms"}}
     transition_mode:
       advanced: true
       selector: {"select":{"options":["last","each","disabled"]}}

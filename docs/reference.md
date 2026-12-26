@@ -26,10 +26,19 @@ An explicit assignment applies even if the profile's filters would not match. Em
 | `trust_attributes` | false | Skip matching reported attributes when a power-on is unnecessary. Color also requires a matching active mode. |
 | `brightness_mode` | `apply` | `ignore` omits brightness adjustments. |
 | `color_mode` | `apply` | `ignore` omits color, or `rgb` converts supported inputs to RGB before calling Core. White-only channel stays separate. Conversions can be approximate. |
+| `force_color_temp_change` | false | Send a nearby white before each requested temperature, even if the reported temperature matches. Requires `color_mode: apply`. |
+| `color_temp_offset_mireds` | 3 | 1–100 mireds between the intermediate and requested whites, subject to device limits. |
+| `color_temp_delay_ms` | 200 | 0–10000 ms after the intermediate white, before the requested temperature. |
 | `transition` | 0 | 0–6553 seconds. Positive values request a fade when supported. Zero omits the transition field. |
 | `transition_mode` | `last` | Apply a fade on the final attribute call, `each` attribute call, or `disabled`. Power-only changes can fade. An initial wake-up remains bare. |
 
 Transitions are device requests. Delays start after a blocking HA call returns, which may be before a physical fade finishes. A long fade on each step can be interrupted by the next step. Some lights or native Home Assistant light profiles may change additional attributes implicitly. The engine controls the data sent to HA and cannot override downstream device behavior.
+
+### Force color temperature change
+
+Some devices represent temperature in whole mireds (1,000,000 divided by kelvin, rounded down). Small kelvin changes can produce identical device commands. For example, 5076 K corresponds to 197 mireds. The default offset first sends 200 mireds (5000 K). The planner prefers a warmer white, reverses direction near the warm limit and reduces the offset if necessary. If the range allows only one mired value, it sends the requested temperature alone and records why in Activity.
+
+The extra call carries only the intermediate temperature. Each pass keeps the usual delay before the pair and uses `color_temp_delay_ms` between them. Even in `single` and `combined`, the extra call comes first and the original command retains its attributes and transition. The setting overrides `trust_attributes` only for temperature. It adds no steps for power-off, RGB conversion, ignored color or unsupported temperature requests.
 
 ## Action data
 
